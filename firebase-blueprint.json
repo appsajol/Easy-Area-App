@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "Measurement": {
+      "title": "Measurement",
+      "description": "A saved land measurement",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number" },
+              "lng": { "type": "number" }
+            }
+          }
+        },
+        "area": { "type": "number" },
+        "perimeter": { "type": "number" },
+        "unit": { "type": "string" },
+        "perimeterUnit": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "mode": {
+          "type": "string",
+          "enum": ["map", "image"]
+        },
+        "userId": { "type": "string" }
+      },
+      "required": ["title", "points", "area", "perimeter", "unit", "timestamp", "mode", "userId"]
+    },
+    "CustomUnit": {
+      "title": "CustomUnit",
+      "description": "A user-defined area unit",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "symbol": { "type": "string" },
+        "factor": { "type": "number" },
+        "category": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["name", "symbol", "factor", "userId"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences",
+      "type": "object",
+      "properties": {
+        "preferredUnitId": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["userId"]
+    },
+    "UploadedMap": {
+      "title": "UploadedMap",
+      "description": "A user-uploaded map plan or photo",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "timestamp": { "type": "number" },
+        "userId": { "type": "string" }
+      },
+      "required": ["name", "url", "width", "height", "timestamp", "userId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/measurements/{measurementId}": {
+      "schema": "Measurement",
+      "description": "User's saved measurements"
+    },
+    "/users/{userId}/customUnits/{unitId}": {
+      "schema": "CustomUnit",
+      "description": "User's custom area units"
+    },
+    "/users/{userId}/settings/preferences": {
+      "schema": "UserSettings",
+      "description": "User's application settings"
+    },
+    "/users/{userId}/uploadedMaps/{mapId}": {
+      "schema": "UploadedMap",
+      "description": "User's uploaded maps/images"
+    }
+  }
+}

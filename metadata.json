@@ -1,0 +1,6 @@
+{
+  "name": "Easy Area",
+  "description": "Professional area and perimeter measurement app for maps and images with regional unit conversion.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["map-mapping", "image-analysis", "unit-conversion"]
+}

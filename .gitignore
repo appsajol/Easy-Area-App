@@ -1,0 +1,22 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Android / signing (do not commit secrets)
+*.jks
+*.keystore
+*.pem
+keystore.properties
+android/key.properties
+android/app/release.keystore
+android/local.properties
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/captures/

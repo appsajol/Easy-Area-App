@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Helpers
+    function isValidMeasurement(data) {
+      return data.keys().hasAll(['title', 'points', 'area', 'perimeter', 'unit', 'timestamp', 'mode', 'userId'])
+        && (data.keys().size() >= 8 && data.keys().size() <= 16)
+        && data.title is string && data.title.size() <= 200
+        && data.points is list
+        && data.area is number && data.area >= 0
+        && data.perimeter is number && data.perimeter >= 0
+        && data.unit is string && data.unit.size() <= 50
+        && data.timestamp is number
+        && data.mode in ['map', 'image']
+        && data.userId == request.auth.uid
+        && (!data.keys().hasAny(['layers']) || data.layers is list)
+        && (!data.keys().hasAny(['imageUrl']) || data.imageUrl is string)
+        && (!data.keys().hasAny(['pixelsPerFoot']) || data.pixelsPerFoot is number);
+    }
+
+    function isValidCustomUnit(data) {
+      return data.keys().hasAll(['name', 'symbol', 'factor', 'userId'])
+        && (data.keys().size() == 4 || (data.keys().size() == 5 && data.category is string))
+        && data.name is string && data.name.size() <= 100
+        && data.symbol is string && data.symbol.size() <= 10
+        && data.factor is number && data.factor > 0
+        && data.userId == request.auth.uid;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['userId'])
+        && data.userId == request.auth.uid
+        && (!data.keys().hasAny(['preferredUnitId']) || data.preferredUnitId is string);
+    }
+
+    function isValidUploadedMap(data) {
+      return data.keys().hasAll(['name', 'url', 'width', 'height', 'timestamp', 'userId'])
+        && data.keys().size() == 6
+        && data.name is string && data.name.size() <= 200
+        && data.url is string && data.url.size() <= 1200000
+        && data.width is number && data.width > 0
+        && data.height is number && data.height > 0
+        && data.timestamp is number
+        && data.userId == request.auth.uid;
+    }
+
+    // Matches
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      match /measurements/{measurementId} {
+        allow read: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidMeasurement(incoming());
+        allow update: if isOwner(userId) && isValidMeasurement(incoming()) 
+          && incoming().userId == existing().userId; // immutable owner
+        allow delete: if isOwner(userId);
+      }
+
+      match /customUnits/{unitId} {
+        allow read: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCustomUnit(incoming());
+        allow update: if isOwner(userId) && isValidCustomUnit(incoming())
+          && incoming().userId == existing().userId;
+        allow delete: if isOwner(userId);
+      }
+
+      match /settings/preferences {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidSettings(incoming());
+      }
+
+      match /uploadedMaps/{mapId} {
+        allow read: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUploadedMap(incoming());
+        allow update: if isOwner(userId) && isValidUploadedMap(incoming())
+          && incoming().userId == existing().userId;
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
